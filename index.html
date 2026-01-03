@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETH Gas Tracker Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #00ffcc 0%, #0099ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Network Stats */
+        .network-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: #151515;
+            border: 1px solid #252525;
+            border-radius: 12px;
+            padding: 1rem;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #00ffcc;
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #00ffcc;
+        }
+
+        .stat-unit {
+            font-size: 0.8rem;
+            color: #999;
+            margin-left: 0.25rem;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7); }
+            50% { opacity: 0.5; box-shadow: 0 0 0 6px rgba(0, 255, 136, 0); }
+        }
+
+        /* Main Gas Cards */
+        .gas-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .gas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .gas-card {
+            background: linear-gradient(135deg, #151515 0%, #1a1a1a 100%);
+            border: 1px solid #252525;
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gas-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #00ffcc, #0099ff);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .gas-card:hover {
+            border-color: #00ffcc;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 255, 204, 0.15);
+        }
+
+        .gas-card:hover::before {
+            opacity: 1;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #999;
+        }
+
+        .confidence-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .badge-99 { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+        .badge-95 { background: rgba(0, 255, 204, 0.2); color: #00ffcc; }
+        .badge-90 { background: rgba(0, 153, 255, 0.2); color: #0099ff; }
+        .badge-80 { background: rgba(167, 139, 250, 0.2); color: #a78bfa; }
+        .badge-70 { background: rgba(255, 0, 153, 0.2); color: #ff0099; }
+
+        .gas-price {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #00ffcc 0%, #0099ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gas-unit-big {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        .gas-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            padding-top: 1rem;
+            border-top: 1px solid #252525;
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+        }
+
+        .breakdown-label {
+            color: #666;
+        }
+
+        .breakdown-value {
+            color: #00ffcc;
+            font-weight: 500;
+        }
+
+        /* Advanced Stats */
+        .advanced-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .advanced-card {
+            background: #151515;
+            border: 1px solid #252525;
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .advanced-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #00ffcc;
+        }
+
+        .info-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #252525;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #999;
+        }
+
+        .info-value {
+            font-size: 0.85rem;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        /* Calculator */
+        .calculator {
+            background: #151515;
+            border: 1px solid #252525;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .calc-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #00ffcc;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+        }
+
+        select, input {
+            background: #0a0a0a;
+            border: 1px solid #252525;
+            color: #fff;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #00ffcc;
+            box-shadow: 0 0 0 3px rgba(0, 255, 204, 0.1);
+        }
+
+        .result-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            padding: 1.5rem;
+            background: #0a0a0a;
+            border-radius: 12px;
+            margin-top: 1rem;
+        }
+
+        .result-grid.active {
+            display: grid;
+        }
+
+        .result-item {
+            text-align: center;
+            padding: 1rem;
+            background: #151515;
+            border-radius: 8px;
+        }
+
+        .result-label {
+            font-size: 0.7rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #00ffcc;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .network-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .gas-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .advanced-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ETH GAS TRACKER PRO</h1>
+            <p class="subtitle">Real-Time Network Monitoring</p>
+        </header>
+
+        <!-- Network Stats -->
+        <div class="network-stats">
+            <div class="stat-card">
+                <div class="stat-label"><span class="live-dot"></span>Status</div>
+                <div class="stat-value">Live</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Current Block</div>
+                <div class="stat-value" id="currentBlock">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Next Block</div>
+                <div class="stat-value" id="nextBlock">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Time Since Last</div>
+                <div class="stat-value" id="blockTime">--<span class="stat-unit">s</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ETH Price</div>
+                <div class="stat-value">$<span id="ethPrice">--</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Est. Transactions</div>
+                <div class="stat-value" id="txCount">--</div>
+            </div>
+        </div>
+
+        <!-- Gas Prices Section -->
+        <div class="gas-section">
+            <h2 class="section-title">Gas Price Estimates</h2>
+            <div class="gas-grid" id="gasGrid">
+                <!-- Gas cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Advanced Stats -->
+        <div class="advanced-stats">
+            <div class="advanced-card">
+                <h3 class="advanced-title">Base Fees</h3>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Base Fee Per Gas</span>
+                        <span class="info-value" id="baseFee">-- Gwei</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Blob Base Fee</span>
+                        <span class="info-value" id="blobFee">-- Gwei</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Network</span>
+                        <span class="info-value" id="network">Ethereum Mainnet</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="advanced-card">
+                <h3 class="advanced-title">Price Ranges</h3>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Lowest (99% Confidence)</span>
+                        <span class="info-value" id="lowestPrice">-- Gwei</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Highest (70% Confidence)</span>
+                        <span class="info-value" id="highestPrice">-- Gwei</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Max Price Cap</span>
+                        <span class="info-value" id="maxPrice">-- Gwei</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calculator -->
+        <div class="calculator">
+            <h2 class="calc-title">Gas Cost Calculator</h2>
+            <div class="calc-grid">
+                <div class="input-group">
+                    <label>Transaction Type</label>
+                    <select id="txType">
+                        <option value="21000">Simple Transfer (21,000)</option>
+                        <option value="65000">ERC-20 Transfer (65,000)</option>
+                        <option value="150000">Uniswap Swap (150,000)</option>
+                        <option value="250000">NFT Mint (250,000)</option>
+                        <option value="custom">Custom Gas Limit</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Gas Limit</label>
+                    <input type="number" id="customGas" placeholder="Enter custom amount" disabled>
+                </div>
+                <div class="input-group">
+                    <label>Confidence Level</label>
+                    <select id="confidence">
+                        <option value="99">99% - Safest (Slowest)</option>
+                        <option value="95" selected>95% - Very Safe</option>
+                        <option value="90">90% - Safe</option>
+                        <option value="80">80% - Moderate</option>
+                        <option value="70">70% - Fast (Risky)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="result-grid" id="resultBox">
+                <div class="result-item">
+                    <div class="result-label">Total Cost (ETH)</div>
+                    <div class="result-value" id="costEth">--</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Total Cost (USD)</div>
+                    <div class="result-value" id="costUsd">--</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Gas Price</div>
+                    <div class="result-value" id="gasPrice">--</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Priority Fee</div>
+                    <div class="result-value" id="priorityFee">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'D12EN58VEJDP96M2FFPY6398258KCQWV7X';
+        let ethPrice = 0;
+        let blockData = null;
+
+        async function fetchEthPrice() {
+            try {
+                const res = await fetch(`https://api.blocknative.com/gasprices/blockprices?chainid=1`);
+                const data = await res.json();
+                
+                if (data.status === '1') {
+                    ethPrice = parseFloat(data.result.ethusd);
+                    document.getElementById('ethPrice').textContent = ethPrice.toFixed(0);
+                }
+            } catch (e) {
+                console.error('ETH price error:', e);
+            }
+        }
+
+        async function fetchGasPrice() {
+            try {
+                const res = await fetch('https://api.blocknative.com/gasprices/blockprices?chainid=1');
+                const data = await res.json();
+                console.log('Blocknative Data:', data);
+                
+                if (data && data.blockPrices && data.blockPrices[0]) {
+                    blockData = data.blockPrices[0];
+                    
+                    // Update network stats
+                    document.getElementById('currentBlock').textContent = data.currentBlockNumber.toLocaleString();
+                    document.getElementById('nextBlock').textContent = blockData.blockNumber.toLocaleString();
+                    document.getElementById('blockTime').textContent = (data.msSinceLastBlock / 1000).toFixed(1);
+                    document.getElementById('txCount').textContent = blockData.estimatedTransactionCount;
+                    
+                    // Update base fees
+                    document.getElementById('baseFee').textContent = blockData.baseFeePerGas.toFixed(4) + ' Gwei';
+                    document.getElementById('blobFee').textContent = (blockData.blobBaseFeePerGas / 1e9).toFixed(2) + ' Gwei';
+                    document.getElementById('maxPrice').textContent = data.maxPrice.toFixed(2) + ' Gwei';
+                    
+                    // Update price ranges
+                    const prices = blockData.estimatedPrices;
+                    document.getElementById('lowestPrice').textContent = prices[0].maxFeePerGas.toFixed(4) + ' Gwei';
+                    document.getElementById('highestPrice').textContent = prices[prices.length - 1].maxFeePerGas.toFixed(4) + ' Gwei';
+                    
+                    // Create gas cards
+                    createGasCards(prices);
+                    
+                    // Update calculator
+                    calculateCost();
+                }
+            } catch (e) {
+                console.error('Gas price error:', e);
+            }
+        }
+
+        function createGasCards(prices) {
+            const gasGrid = document.getElementById('gasGrid');
+            gasGrid.innerHTML = '';
+            
+            const labels = {
+                99: { name: 'Safest', desc: 'Almost Guaranteed', time: '~10 min' },
+                95: { name: 'Very Safe', desc: 'Highly Likely', time: '~5 min' },
+                90: { name: 'Safe', desc: 'Very Likely', time: '~3 min' },
+                80: { name: 'Moderate', desc: 'Likely', time: '~1 min' },
+                70: { name: 'Fast', desc: 'Probable', time: '~30 sec' }
+            };
+            
+            prices.forEach(price => {
+                const label = labels[price.confidence];
+                const card = document.createElement('div');
+                card.className = 'gas-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${label.name}</h3>
+                        <span class="confidence-badge badge-${price.confidence}">${price.confidence}% Confidence</span>
+                    </div>
+                    <div class="gas-price">
+                        ${price.maxFeePerGas.toFixed(3)}
+                        <span class="gas-unit-big">Gwei</span>
+                    </div>
+                    <div class="gas-breakdown">
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Est. Time</span>
+                            <span class="breakdown-value">${label.time}</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Priority Fee</span>
+                            <span class="breakdown-value">${price.maxPriorityFeePerGas.toFixed(4)} Gwei</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Transfer Cost</span>
+                            <span class="breakdown-value">$${((price.maxFeePerGas * 21000 / 1e9) * ethPrice).toFixed(2)}</span>
+                        </div>
+                    </div>
+                `;
+                gasGrid.appendChild(card);
+            });
+        }
+
+        function calculateCost() {
+            const txType = document.getElementById('txType').value;
+            const customGas = document.getElementById('customGas').value;
+            const confidence = parseInt(document.getElementById('confidence').value);
+            
+            let gasLimit = txType === 'custom' ? parseInt(customGas) || 0 : parseInt(txType);
+            
+            if (gasLimit === 0 || !blockData) return;
+            
+            const priceData = blockData.estimatedPrices.find(p => p.confidence === confidence);
+            if (!priceData) return;
+            
+            const gasPrice = priceData.maxFeePerGas;
+            const costEth = (gasLimit * gasPrice) / 1e9;
+            const costUsd = costEth * ethPrice;
+            
+            document.getElementById('costEth').textContent = costEth.toFixed(6) + ' ETH';
+            document.getElementById('costUsd').textContent = '$' + costUsd.toFixed(2);
+            document.getElementById('gasPrice').textContent = gasPrice.toFixed(4) + ' Gwei';
+            document.getElementById('priorityFee').textContent = priceData.maxPriorityFeePerGas.toFixed(4) + ' Gwei';
+            document.getElementById('resultBox').classList.add('active');
+        }
+
+        document.getElementById('txType').addEventListener('change', (e) => {
+            document.getElementById('customGas').disabled = e.target.value !== 'custom';
+            calculateCost();
+        });
+
+        document.getElementById('customGas').addEventListener('input', calculateCost);
+        document.getElementById('confidence').addEventListener('change', calculateCost);
+
+        // Initialize
+        fetchEthPrice();
+        fetchGasPrice();
+        
+        // Update intervals
+        setInterval(fetchGasPrice, 12000); // Every 12 seconds (average block time)
+        setInterval(fetchEthPrice, 60000); // Every minute
+    </script>
+</body>
+</html>
